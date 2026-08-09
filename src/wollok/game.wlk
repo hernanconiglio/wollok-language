@@ -130,6 +130,29 @@ object game {
   }
   
   /**
+   * Adds a block that will be executed each time the mouse is clicked over the board.
+   * The block receives the clicked Position as parameter.
+   *
+   * Example:
+   *     mouse.onClickDo { position => pepita.position(position) }
+   */
+  @Type(name="Void")
+  method whenMouseClickedDo(@Type(name="{ (Position) => Void }") action) {
+    self.checkNotNull(action, "whenMouseClickedDo")
+    io.addEventHandler(['click'], { => action.apply(mouse.position()) })
+  }
+
+  /**
+   * Adds a block that will be executed each time the mouse is double-clicked over the board.
+   * The block receives the clicked Position as parameter.
+   */
+  @Type(name="Void")
+  method whenMouseDoubleClickedDo(@Type(name="{ (Position) => Void }") action) {
+    self.checkNotNull(action, "whenMouseDoubleClickedDo")
+    io.addEventHandler(['dblclick'], { => action.apply(mouse.position()) })
+  }
+
+  /**
    * Removes all blocks associated to a specific key
    * @see keyboard.onPressDo()
    */
@@ -586,6 +609,43 @@ class CenterOffset inherits AbstractPosition {
    */
   override method round() = self.createPosition(self.x().round(), self.y().round())
 
+}
+
+/**
+ * Wollok Game Mouse object.
+ * Represents the pointer over the board and its click events.
+ *
+ * Example:
+ *     mouse.enable()
+ *     mouse.onClickDo { position => game.say(pepita, "click en " + position) }
+ */
+object mouse {
+
+  @Type(name="Boolean")
+  var property enabled = false
+
+  @Type(name="Position")
+  var property position = game.origin()
+
+  /** Turns mouse tracking and click events on (also shows the pointer on the board) */
+  @Type(name="Void")
+  method enable() { enabled = true }
+
+  /** Turns mouse tracking and click events off */
+  @Type(name="Void")
+  method disable() { enabled = false }
+
+  /** @see game.whenMouseClickedDo() */
+  @Type(name="Void")
+  method onClickDo(@Type(name="{ (Position) => Void }") action) {
+    game.whenMouseClickedDo(action)
+  }
+
+  /** @see game.whenMouseDoubleClickedDo() */
+  @Type(name="Void")
+  method onDoubleClickDo(@Type(name="{ (Position) => Void }") action) {
+    game.whenMouseDoubleClickedDo(action)
+  }
 }
 
 /**
