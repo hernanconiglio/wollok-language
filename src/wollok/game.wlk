@@ -152,6 +152,30 @@ object game {
     io.addEventHandler(['dblclick'], { => action.apply(mouse.position()) })
   }
 
+  @Type(name="Void")
+  method whenMouseRightClickedDo(@Type(name="{ (Position) => Void }") action) {
+    self.checkNotNull(action, "whenMouseRightClickedDo")
+    io.addEventHandler(['rightclick'], { => action.apply(mouse.position()) })
+  }
+
+  @Type(name="Void")
+  method whenMousePressedDo(@Type(name="{ (Position) => Void }") action) {
+    self.checkNotNull(action, "whenMousePressedDo")
+    io.addEventHandler(['mousedown'], { => action.apply(mouse.position()) })
+  }
+
+  @Type(name="Void")
+  method whenMouseReleasedDo(@Type(name="{ (Position) => Void }") action) {
+    self.checkNotNull(action, "whenMouseReleasedDo")
+    io.addEventHandler(['mouseup'], { => action.apply(mouse.position()) })
+  }
+
+  @Type(name="Void")
+  method whenMouseMovedDo(@Type(name="{ (Position) => Void }") action) {
+    self.checkNotNull(action, "whenMouseMovedDo")
+    io.addEventHandler(['move'], { => action.apply(mouse.position()) })
+  }
+
   /**
    * Removes all blocks associated to a specific key
    * @see keyboard.onPressDo()
@@ -627,6 +651,9 @@ object mouse {
   @Type(name="Position")
   var property position = game.origin()
 
+  @Type(name="String")
+  var property image = null
+
   /** Turns mouse tracking and click events on (also shows the pointer on the board) */
   @Type(name="Void")
   method enable() { enabled = true }
@@ -646,6 +673,40 @@ object mouse {
   method onDoubleClickDo(@Type(name="{ (Position) => Void }") action) {
     game.whenMouseDoubleClickedDo(action)
   }
+  @Type(name="Void")
+  method onRightClickDo(@Type(name="{ (Position) => Void }") action) {
+    game.whenMouseRightClickedDo(action)
+  }
+
+  @Type(name="Void")
+  method onPressDo(@Type(name="{ (Position) => Void }") action) {
+    game.whenMousePressedDo(action)
+  }
+
+  @Type(name="Void")
+  method onReleaseDo(@Type(name="{ (Position) => Void }") action) {
+    game.whenMouseReleasedDo(action)
+  }
+
+  @Type(name="Void")
+  method onMoveDo(@Type(name="{ (Position) => Void }") action) {
+    game.whenMouseMovedDo(action)
+  }
+
+  /**
+  * Adds a block (without params) that will be executed every `milliseconds`
+  * while the mouse button stays pressed over the board.
+  *
+  * Example:
+  *     mouse.whilePressedDo({ personaje.avanzar() }, 100)
+  */
+  @Type(name="Void")
+  method whilePressedDo(@Type(name="{ () => Void }") action, @Type(name="Number") milliseconds) {
+    const tick = game.tick(milliseconds, action, true)
+    self.onPressDo({ position => tick.start() })
+    self.onReleaseDo({ position => tick.stop() })
+  }
+
 }
 
 /**
