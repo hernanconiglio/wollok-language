@@ -118,16 +118,81 @@ object game {
     io.addEventHandler(['keypress', event], action)
   }
 
+  /**
+   * Adds a block that will be executed each time the left mouse button is clicked over the board.
+   * The block receives the clicked position as parameter.
+   *
+   * Example:
+   *     game.onClickDo { position => pepita.position(position) }
+   *
+   * @see mouse.onClickDo()
+   */
   @Type(name="Void")
   method onClickDo(@Type(name="{ (Position) => Void }") action) {
     self.checkNotNull(action, "onClickDo")
     io.addEventHandler('mouseclick', action)
   }
 
+  /**
+   * Adds a block that will be executed each time the left mouse button is double-clicked over the board.
+   * The block receives the clicked position as parameter.
+   *
+   * @see mouse.onDoubleClickDo()
+   */
   @Type(name="Void")
   method onDoubleClickDo(@Type(name="{ (Position) => Void }") action) {
     self.checkNotNull(action, "onDoubleClickDo")
     io.addEventHandler('doubleclick', action)
+  }
+
+  /**
+   * Adds a block that will be executed each time the right mouse button is clicked over the board.
+   * The block receives the clicked position as parameter.
+   *
+   * @see mouse.onRightClickDo()
+   */
+  @Type(name="Void")
+  method onRightClickDo(@Type(name="{ (Position) => Void }") action) {
+    self.checkNotNull(action, "onRightClickDo")
+    io.addEventHandler('rightclick', action)
+  }
+
+  /**
+   * Adds a block that will be executed each time the mouse pointer moves to another cell of the board.
+   * The block receives the new position as parameter.
+   *
+   * @see mouse.onMoveDo()
+   */
+  @Type(name="Void")
+  method onMouseMoveDo(@Type(name="{ (Position) => Void }") action) {
+    self.checkNotNull(action, "onMouseMoveDo")
+    io.addEventHandler('mousemove', action)
+  }
+
+  /**
+   * Adds a block that will be executed each time a specific mouse button ("left" or "right") is pressed.
+   * The block receives the position as parameter.
+   *
+   * @see MouseButton.onPressDo()
+   */
+  @Type(name="Void")
+  method whenMouseButtonPressedDo(@Type(name="String") button, @Type(name="{ (Position) => Void }") action) {
+    self.checkNotNull(button, "whenMouseButtonPressedDo")
+    self.checkNotNull(action, "whenMouseButtonPressedDo")
+    io.addEventHandler(button + 'press', action)
+  }
+
+  /**
+   * Adds a block that will be executed each time a specific mouse button ("left" or "right") is released.
+   * The block receives the position as parameter.
+   *
+   * @see MouseButton.onReleaseDo()
+   */
+  @Type(name="Void")
+  method whenMouseButtonReleasedDo(@Type(name="String") button, @Type(name="{ (Position) => Void }") action) {
+    self.checkNotNull(button, "whenMouseButtonReleasedDo")
+    self.checkNotNull(action, "whenMouseButtonReleasedDo")
+    io.addEventHandler(button + 'release', action)
   }
 
   /**
@@ -834,6 +899,159 @@ class Key {
   @Type(name="Void")
   method clean() {
     keyCodes.forEach{ key => game.cleanKeyPress(key) }
+  }
+}
+
+/**
+ * Mouse object handles the pointer over the board and its buttons.
+ * There is no need to enable it: events are always captured, and
+ * the native pointer is shown unless a custom image is set.
+ *
+ * Examples:
+ *     mouse.onClickDo { position => pepita.position(position) }
+ *         => when user clicks a cell, pepita moves there
+ *
+ *     mouse.right().onPressDo { position => game.say(pepita, "right button pressed") }
+ *         => right button pressed anywhere over the board
+ *
+ *     mouse.image("crosshair.png")
+ *         => the pointer is drawn with that image (mouse.cursor() restores the native one)
+ */
+object mouse {
+
+  /** Current position of the pointer over the board, updated by the renderer */
+  @Type(name="Position")
+  var property position = game.origin()
+
+  /** Custom pointer image, or null to show the native pointer */
+  @Type(name="String")
+  var property image = null
+
+  /**
+   * Restores the native pointer, removing any custom image.
+   *
+   * Example:
+   *     mouse.image("crosshair.png")
+   *     mouse.cursor()
+   *         => the native pointer is shown again
+   */
+  @Type(name="Void")
+  method cursor() { image = null }
+
+  /** Left mouse button */
+  @Type(name="MouseButton")
+  method left() = new MouseButton(button = 'left', clickEvent = 'mouseclick')
+
+  /** Right mouse button. Over the board, the browser context menu is disabled */
+  @Type(name="MouseButton")
+  method right() = new MouseButton(button = 'right', clickEvent = 'rightclick')
+
+  /**
+   * Adds a block that will be executed each time the left button is clicked.
+   * The block receives the clicked position as parameter.
+   *
+   * Example:
+   *     mouse.onClickDo { position => pepita.position(position) }
+   */
+  @Type(name="Void")
+  method onClickDo(@Type(name="{ (Position) => Void }") action) { self.left().onClickDo(action) }
+
+  /**
+   * Adds a block that will be executed each time the right button is clicked.
+   * The block receives the clicked position as parameter.
+   */
+  @Type(name="Void")
+  method onRightClickDo(@Type(name="{ (Position) => Void }") action) { self.right().onClickDo(action) }
+
+  /**
+   * Adds a block that will be executed each time the left button is double-clicked.
+   * The block receives the clicked position as parameter.
+   */
+  @Type(name="Void")
+  method onDoubleClickDo(@Type(name="{ (Position) => Void }") action) { game.onDoubleClickDo(action) }
+
+  /**
+   * Adds a block that will be executed each time the pointer moves to another cell.
+   * The block receives the new position as parameter.
+   *
+   * Example:
+   *     mouse.onMoveDo { position => crosshair.position(position) }
+   */
+  @Type(name="Void")
+  method onMoveDo(@Type(name="{ (Position) => Void }") action) { game.onMouseMoveDo(action) }
+
+  /** Same as mouse.left().onPressDo() */
+  @Type(name="Void")
+  method onPressDo(@Type(name="{ (Position) => Void }") action) { self.left().onPressDo(action) }
+
+  /** Same as mouse.left().onReleaseDo() */
+  @Type(name="Void")
+  method onReleaseDo(@Type(name="{ (Position) => Void }") action) { self.left().onReleaseDo(action) }
+
+  /** Same as mouse.left().whilePressedDo() */
+  @Type(name="Void")
+  method whilePressedDo(@Type(name="{ (Position) => Void }") action, @Type(name="Number") milliseconds) {
+    self.left().whilePressedDo(action, milliseconds)
+  }
+}
+
+class MouseButton {
+  /** "left" or "right" */
+  @Type(name="String")
+  const button
+
+  @Type(name="String")
+  const clickEvent
+
+  /**
+   * Adds a block that will be executed each time self is clicked.
+   * The block receives the clicked position as parameter.
+   *
+   * Example:
+   *     mouse.right().onClickDo { position => game.say(pepita, "right click!") }
+   */
+  @Type(name="Void")
+  method onClickDo(@Type(name="{ (Position) => Void }") action) {
+    game.checkNotNull(action, "onClickDo")
+    io.addEventHandler(clickEvent, action)
+  }
+
+  /**
+   * Adds a block that will be executed each time self is pressed.
+   * The block receives the position as parameter.
+   *
+   * Example:
+   *     mouse.left().onPressDo { position => shotgun.shootAt(position) }
+   */
+  @Type(name="Void")
+  method onPressDo(@Type(name="{ (Position) => Void }") action) {
+    game.whenMouseButtonPressedDo(button, action)
+  }
+
+  /**
+   * Adds a block that will be executed each time self is released.
+   * The block receives the position as parameter.
+   */
+  @Type(name="Void")
+  method onReleaseDo(@Type(name="{ (Position) => Void }") action) {
+    game.whenMouseButtonReleasedDo(button, action)
+  }
+
+  /**
+   * Adds a block that will be executed each milliseconds since self is pressed until self is released.
+   * The block receives the current pointer position on each execution,
+   * so it can be used to drag things around.
+   *
+   * Example:
+   *     mouse.left().whilePressedDo({ position => brush.paint(position) }, 50)
+   *         => while the user holds the left button, the brush paints under the pointer
+   */
+  @Type(name="Void")
+  method whilePressedDo(@Type(name="{ (Position) => Void }") action, @Type(name="Number") milliseconds) {
+    game.checkNotNull(action, "whilePressedDo")
+    const tick = game.tick(milliseconds, { action.apply(mouse.position()) }, true)
+    self.onPressDo({ position => if (!tick.isRunning()) tick.start() })
+    self.onReleaseDo({ position => tick.stop() })
   }
 }
 

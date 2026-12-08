@@ -1,0 +1,187 @@
+import wollok.game.*
+import wollok.lang.io.*
+
+class PositionRecorder {
+  const property positions = []
+  method called() = !positions.isEmpty()
+  method calledCount() = positions.size()
+  method lastPosition() = positions.last()
+  method apply(position) { positions.add(position) }
+}
+
+describe 'mouse clicks' {
+  const recorder = new PositionRecorder()
+
+  test 'onClickDo receives the clicked position' {
+    mouse.onClickDo(recorder)
+    io.queueEvent('mouseclick', game.at(2, 3))
+    io.flushEvents(0)
+    assert.equals(game.at(2, 3), recorder.lastPosition())
+  }
+
+  test 'onClickDo is the same as game.onClickDo' {
+    game.onClickDo(recorder)
+    mouse.onClickDo(recorder)
+    io.queueEvent('mouseclick', game.origin())
+    io.flushEvents(0)
+    assert.equals(2, recorder.calledCount())
+  }
+
+  test 'onDoubleClickDo receives the clicked position' {
+    mouse.onDoubleClickDo(recorder)
+    io.queueEvent('doubleclick', game.at(1, 1))
+    io.flushEvents(0)
+    assert.equals(game.at(1, 1), recorder.lastPosition())
+  }
+
+  test 'onRightClickDo receives the clicked position' {
+    mouse.onRightClickDo(recorder)
+    io.queueEvent('rightclick', game.at(4, 0))
+    io.flushEvents(0)
+    assert.equals(game.at(4, 0), recorder.lastPosition())
+  }
+
+  test 'right().onClickDo is the same as onRightClickDo' {
+    mouse.right().onClickDo(recorder)
+    io.queueEvent('rightclick', game.origin())
+    io.flushEvents(0)
+    assert.that(recorder.called())
+  }
+
+  test 'a left click does not trigger right click handlers' {
+    mouse.onRightClickDo(recorder)
+    io.queueEvent('mouseclick', game.origin())
+    io.flushEvents(0)
+    assert.notThat(recorder.called())
+  }
+
+  test 'a right click does not trigger left click handlers' {
+    mouse.onClickDo(recorder)
+    io.queueEvent('rightclick', game.origin())
+    io.flushEvents(0)
+    assert.notThat(recorder.called())
+  }
+
+  test 'onClickDo does not accept null' {
+    assert.throwsException { mouse.onClickDo(null) }
+  }
+}
+
+describe 'mouse movement' {
+  const recorder = new PositionRecorder()
+
+  test 'onMoveDo receives the new position' {
+    mouse.onMoveDo(recorder)
+    io.queueEvent('mousemove', game.at(3, 3))
+    io.flushEvents(0)
+    assert.equals(game.at(3, 3), recorder.lastPosition())
+  }
+
+  test 'onMoveDo is not triggered by clicks' {
+    mouse.onMoveDo(recorder)
+    io.queueEvent('mouseclick', game.at(3, 3))
+    io.flushEvents(0)
+    assert.notThat(recorder.called())
+  }
+
+  test 'position starts at origin' {
+    assert.equals(game.origin(), mouse.position())
+  }
+}
+
+describe 'mouse buttons' {
+  const recorder = new PositionRecorder()
+
+  test 'onPressDo is triggered by the left button only' {
+    mouse.onPressDo(recorder)
+    io.queueEvent('rightpress', game.at(1, 0))
+    io.queueEvent('leftpress', game.at(2, 0))
+    io.flushEvents(0)
+    assert.equals([game.at(2, 0)], recorder.positions())
+  }
+
+  test 'onReleaseDo is triggered by the left button only' {
+    mouse.onReleaseDo(recorder)
+    io.queueEvent('rightrelease', game.at(1, 0))
+    io.queueEvent('leftrelease', game.at(2, 0))
+    io.flushEvents(0)
+    assert.equals([game.at(2, 0)], recorder.positions())
+  }
+
+  test 'right().onPressDo is triggered by the right button only' {
+    mouse.right().onPressDo(recorder)
+    io.queueEvent('leftpress', game.at(1, 0))
+    io.queueEvent('rightpress', game.at(2, 0))
+    io.flushEvents(0)
+    assert.equals([game.at(2, 0)], recorder.positions())
+  }
+
+  test 'right().onReleaseDo is triggered by the right button only' {
+    mouse.right().onReleaseDo(recorder)
+    io.queueEvent('leftrelease', game.at(1, 0))
+    io.queueEvent('rightrelease', game.at(2, 0))
+    io.flushEvents(0)
+    assert.equals([game.at(2, 0)], recorder.positions())
+  }
+}
+
+describe 'mouse whilePressedDo' {
+  const recorder = new PositionRecorder()
+
+  test 'whilePressedDo executes the block between press and release' {
+    mouse.whilePressedDo(recorder, 2)
+    io.flushEvents(0) // NO
+    io.flushEvents(1) // NO
+    io.queueEvent('leftpress', game.origin())
+    io.flushEvents(2) // Yes
+    io.flushEvents(3) // Yes
+    io.queueEvent('leftrelease', game.origin())
+    io.flushEvents(4) // NO
+    io.flushEvents(5) // NO
+    assert.equals(2, recorder.calledCount())
+  }
+
+  test 'whilePressedDo receives the current pointer position on each execution' {
+    mouse.whilePressedDo(recorder, 1)
+    mouse.position(game.at(1, 1))
+    io.queueEvent('leftpress', game.at(1, 1))
+    io.flushEvents(1)
+    mouse.position(game.at(2, 2))
+    io.flushEvents(2)
+    assert.equals(game.at(1, 1), recorder.positions().first())
+    assert.equals(game.at(2, 2), recorder.lastPosition())
+  }
+
+  test 'whilePressedDo of the right button ignores the left button' {
+    mouse.right().whilePressedDo(recorder, 1)
+    io.queueEvent('leftpress', game.origin())
+    io.flushEvents(1)
+    io.flushEvents(2)
+    assert.notThat(recorder.called())
+  }
+
+  test 'pressing twice without releasing does not fail' {
+    mouse.whilePressedDo(recorder, 1)
+    io.queueEvent('leftpress', game.origin())
+    io.queueEvent('leftpress', game.origin())
+    assert.doesNotThrowException { io.flushEvents(1) }
+  }
+}
+
+describe 'mouse pointer' {
+
+  test 'there is no custom image by default' {
+    assert.equals(null, mouse.image())
+  }
+
+  test 'image sets a custom pointer' {
+    mouse.image("crosshair.png")
+    assert.equals("crosshair.png", mouse.image())
+  }
+
+  test 'cursor restores the native pointer' {
+    mouse.image("crosshair.png")
+    mouse.cursor()
+    assert.equals(null, mouse.image())
+  }
+}
