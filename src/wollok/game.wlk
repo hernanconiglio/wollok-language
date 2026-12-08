@@ -170,6 +170,19 @@ object game {
   }
 
   /**
+   * Adds a block that will be executed when the pointer is captured by the first-person (3D) view
+   * and the mouse moves horizontally. The block receives the movement in pixels
+   * (positive means right), at most once per frame.
+   *
+   * @see mouse.onLookDo()
+   */
+  @Type(name="Void")
+  method onMouseLookDo(@Type(name="{ (Number) => Void }") action) {
+    self.checkNotNull(action, "onMouseLookDo")
+    io.addEventHandler('mouselook', action)
+  }
+
+  /**
    * Adds a block that will be executed each time a specific mouse button ("left" or "right") is pressed.
    * The block receives the position as parameter.
    *
@@ -979,6 +992,17 @@ object mouse {
    */
   @Type(name="Void")
   method onMoveDo(@Type(name="{ (Position) => Void }") action) { game.onMouseMoveDo(action) }
+
+  /**
+   * Adds a block that will be executed when the pointer is captured by the first-person (3D) view
+   * (click on the board to capture it, ESC to release it) and the mouse moves horizontally.
+   * The block receives the movement in pixels: positive to the right, negative to the left.
+   *
+   * Example:
+   *     mouse.onLookDo { dx => player.turn(-dx * 0.12) }
+   */
+  @Type(name="Void")
+  method onLookDo(@Type(name="{ (Number) => Void }") action) { game.onMouseLookDo(action) }
 
   /** Same as mouse.left().onPressDo() */
   @Type(name="Void")

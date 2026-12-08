@@ -1,0 +1,39 @@
+import wollok.game.*
+import wollok.lang.io.*
+
+class Recorder {
+  const property values = []
+  method apply(value) { values.add(value) }
+}
+
+describe 'mouse look' {
+  const recorder = new Recorder()
+
+  test 'onLookDo receives the horizontal movement' {
+    mouse.onLookDo(recorder)
+    io.queueEvent('mouselook', 15)
+    io.queueEvent('mouselook', -7)
+    io.flushEvents(0)
+    assert.equals([15, -7], recorder.values())
+  }
+
+  test 'onLookDo is the same as game.onMouseLookDo' {
+    game.onMouseLookDo(recorder)
+    mouse.onLookDo(recorder)
+    io.queueEvent('mouselook', 1)
+    io.flushEvents(0)
+    assert.equals([1, 1], recorder.values())
+  }
+
+  test 'onLookDo is not triggered by other mouse events' {
+    mouse.onLookDo(recorder)
+    io.queueEvent('mousemove', game.origin())
+    io.queueEvent('mouseclick', game.origin())
+    io.flushEvents(0)
+    assert.that(recorder.values().isEmpty())
+  }
+
+  test 'onLookDo does not accept null' {
+    assert.throwsException { mouse.onLookDo(null) }
+  }
+}
